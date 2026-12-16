@@ -1,0 +1,13 @@
+{
+  "title": "SafeFusion: Selective Zero Imputation for Single-Cell RNA Sequencing",
+  "upload_type": "software",
+  "license": "MIT",
+  "description": "Code and Slurm scripts that reproduce the tables and figures of the SafeFusion paper.",
+  "creators": [
+    {"name": "Zhao, Yunwei", "affiliation": "New York University", "orcid": "0000-0001-8315-9591"},
+    {"name": "Balasubramanian, Preetha", "affiliation": "Revvity Inc", "orcid": "0000-0002-1751-8661"},
+    {"name": "Chen, Samuel", "affiliation": "New York University", "orcid": "0009-0000-2150-955X"},
+    {"name": "Subramanian, Lakshminarayanan", "affiliation": "New York University", "orcid": "0000-0001-8101-1243"}
+  ],
+  "keywords": ["single-cell RNA sequencing", "zero imputation", "dropout", "perturbation screens"]
+}

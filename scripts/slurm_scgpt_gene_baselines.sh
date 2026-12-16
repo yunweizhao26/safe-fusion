@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+#SBATCH --job-name=sf-scgpt-gene
+#SBATCH --time=02:00:00
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
+#SBATCH --gres=gpu:h200:1
+#SBATCH --array=0-1
+#SBATCH --output=logs/slurm-scgpt-gene-%A_%a.out
+#SBATCH --error=logs/slurm-scgpt-gene-%A_%a.err
+
+set -euo pipefail
+
+SAFE_FUSION_ROOT="${SLURM_SUBMIT_DIR:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}"
+cd "$SAFE_FUSION_ROOT"
+export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
+
+case "${SLURM_ARRAY_TASK_ID}" in
+  0)
+    corrupted=artifacts/tissue_benchmarks/pancreas/data/pancreas_islets/corrupted/mask_010.h5ad
+    coordinates=artifacts/tissue_benchmarks/pancreas/data/pancreas_islets/coordinates/mask_010.parquet
+    output=artifacts/paper_evidence/baselines/scgpt_mvc/pancreas
+    ;;
+  1)
+    corrupted=artifacts/tissue_benchmarks/colon/data/colon_epithelial/corrupted/mask_010.h5ad
+    coordinates=artifacts/tissue_benchmarks/colon/data/colon_epithelial/coordinates/mask_010.parquet
+    output=artifacts/paper_evidence/baselines/scgpt_mvc/colon
+    ;;
+esac
+
+.venv-baselines/bin/python scripts/run_scgpt_gene_prediction.py \
+  --corrupted "${corrupted}" \
+  --coordinates "${coordinates}" \
+  --ckpt-dir external_data/baselines/scgpt_human \
+  --output "${output}" \
+  --batch-size 64 \
+  --gene-batch-size 512 \
+  --device cuda \
+  --seed 1729
