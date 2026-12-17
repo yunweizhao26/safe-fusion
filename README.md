@@ -1,26 +1,26 @@
 # Safe Fusion
 
-Most entries of a single-cell RNA sequencing count matrix are zero. Safe Fusion
-fills a chosen fraction of these zeros and keeps every recorded count unchanged.
+In single-cell RNA sequencing, a count of zero can mean that a cell did
+not express a gene or that sequencing missed its transcripts. Safe Fusion
+lets you choose what fraction of zeros to impute. It learns which zeros to
+fill and what count to assign to each one.
 
-The method has three steps:
+To train Safe Fusion, we temporarily hide a fraction of the nonzero counts
+in the training cells. A neural network learns to distinguish these hidden
+counts from the zeros in the original data. Safe Fusion uses the network
+to rank the zeros and fills the highest-ranked ones, leaving all observed
+nonzero counts unchanged.
 
-1. Five existing imputation methods propose a count for each zero: the gene
-   median, singular value decomposition (SVD), weighted k-nearest neighbors
-   (kNN), MAGIC and scVI.
-2. A boosted regression combines the five proposals into one value. It learns
-   from detected counts that were hidden on purpose.
-3. A small neural network ranks the zeros by how much they resemble hidden
-   counts. Safe Fusion fills the top of this ranking, up to the fraction that
-   the user chooses.
+For each selected zero, a gradient-boosted regression model combines the
+gene’s median nonzero count with predictions from four methods: singular
+value decomposition (SVD), weighted k-nearest neighbors (kNN), MAGIC and
+scVI. The model learns how to combine these estimates by predicting the
+counts we hid during training.
 
-In the main mode, the five methods are fitted on all cells. In the inductive
-mode, they are fitted on training cells only. Perturbation or donor labels can
-be added when they are available.
-
-This repository holds the method and the scripts behind every table and figure
-of the paper "Safe Fusion: Selective Zero Imputation for Single-Cell RNA
-Sequencing".
+For a dataset you have already collected, the five methods can use all cells
+(transductive mode). To apply the model to new cells, fit the five methods
+on training cells only (inductive mode). In either mode, you can supply
+donor or perturbation labels.
 
 ## Install
 
@@ -38,10 +38,16 @@ MAGIC, scVI and the comparison methods run in their own environments. The
 
 ## Run Safe Fusion on one dataset
 
-Start with one `.h5ad` file that has the raw counts in the layer `counts` and a
-cell group, such as donor or perturbation, in the column `condition`. The first
-command holds out 30% of the cells for testing and hides 10% of the detected
-counts, so that the filled values can be checked. The scVI step needs a GPU.
+This example tests how well Safe Fusion recovers counts that we hide from the
+model. Start with an `.h5ad` file that stores raw counts in
+`adata.layers["counts"]` and cell groups, such as donors or perturbations, in
+`adata.obs["condition"]`.
+
+The first command reserves 30% of the cells in each group for testing and
+masks 10% of the nonzero counts. The example uses transductive mode, so the
+five methods see the masked data from all cells. We use the hidden counts
+in the test cells only to evaluate the predictions. The scVI step requires
+a GPU.
 
 ```bash
 python scripts/make_masked_benchmark.py --input dataset.h5ad --output-dir run
@@ -69,19 +75,23 @@ python scripts/calibrated_selective_fill.py --corrupted run/corrupted.h5ad --tru
   --architecture mlp --budget-mode apply_topk --budgets 0.01 0.05 0.10 --output-dir run/filled
 ```
 
-The last command fills 1%, 5% and 10% of the zeros of the test cells and writes
-one matrix for each fraction under `run/filled/`.
+The last command writes three matrices to `run/filled/`. They differ in the
+fraction of zeros filled in the test cells: 1%, 5% or 10%.
 
 ## Reproduce the paper
 
-- [docs/DATA.md](docs/DATA.md) lists the public datasets and where to put them.
-- [docs/REPRODUCTION.md](docs/REPRODUCTION.md) gives the commands in order.
-- [docs/PAPER_EXPERIMENTS.md](docs/PAPER_EXPERIMENTS.md) links each table and
-  figure to its script and output file.
+To help you reproduce our experiments, we provide the data sources and
+scripts for each table and figure. To run the full study, download the
+datasets listed in the [data guide](docs/DATA.md) and follow the
+[reproduction guide](docs/REPRODUCTION.md) in order. If you are interested
+in a single result, the [table and figure index](docs/PAPER_EXPERIMENTS.md)
+links it to the script that produced it and the corresponding output file.
+
+## Repository layout
 
 | Folder | Contents |
 |---|---|
-| `src/safefusion_benchmark/` | Data loading, splits, masking and metrics |
+| `src/` | Data loading, splits, masking and metrics |
 | `scripts/` | Safe Fusion, the comparison methods, the evaluations and the Slurm jobs |
 | `scripts/analyses/` | One folder for each larger analysis in the paper |
 | `environments/`, `configs/` | Package lists and gene lists |
@@ -90,9 +100,18 @@ one matrix for each fraction under `run/filled/`.
 
 Results are written to `artifacts/`, which Git ignores.
 
-## Cite
+## Cite Safe Fusion
 
-See [CITATION.cff](CITATION.cff).
+If you use Safe Fusion, you can copy this BibTeX entry to cite the software.
+
+```bibtex
+@misc{zhao_safefusion,
+  author = {Zhao, Yunwei and Balasubramanian, Preetha and Chen, Samuel and Subramanian, Lakshminarayanan},
+  title  = {{Safe Fusion}: Selective Zero Imputation for Single-Cell {RNA} Sequencing},
+  howpublished = {GitHub repository},
+  url    = {https://github.com/yunweizhao26/safe-fusion}
+}
+```
 
 ## License
 
